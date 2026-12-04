@@ -27,7 +27,7 @@ h1{font-size:15px;font-weight:600;color:var(--mut);margin:0 0 10px;display:flex;
 #mapCard.full{position:fixed;inset:0;z-index:1000;border-radius:0;margin:0}
 #mapCard.full #map{height:100%}
 #expand,#follow{position:absolute;top:10px;right:10px;z-index:1001;border:0;border-radius:10px;padding:10px 14px;
- background:var(--card);color:var(--ink);font:600 15px inherit;box-shadow:0 1px 4px #0004}
+ background:var(--card);color:var(--ink);font:600 15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 1px 4px #0004}
 textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;
  background:transparent;color:var(--ink);resize:vertical}
 .tools{display:flex;gap:10px;margin-top:10px;align-items:center}
@@ -42,7 +42,7 @@ textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:1
 .day div{flex:1;cursor:pointer}
 .day small{color:var(--mut);display:block}
 .bar{position:fixed;left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:12px;pointer-events:none;z-index:500}
-.bar button{pointer-events:auto;height:48px;border:0;border-radius:24px;font:700 17px inherit;color:#fff;padding:0 24px;box-shadow:0 2px 10px #0005}
+.bar button{pointer-events:auto;height:48px;border:0;border-radius:24px;font:700 17px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;padding:0 24px;box-shadow:0 2px 10px #0005}
 #bToggle.go{background:var(--go)}#bToggle.stop{background:var(--stop)}
 #bCal{background:var(--card);color:var(--ink);width:48px;padding:0;font-size:20px;border:1px solid var(--line)}
 .bar button:disabled{opacity:.5}
@@ -59,7 +59,8 @@ textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:1
 .cell.today b{background:#ff453a;color:#fff}
 .cell i{font-style:normal;font-size:11px;color:var(--mut)}
 .cell.has{background:color-mix(in srgb,var(--go) 16%,transparent)}
-.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.sum{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;text-align:center}
+.pdf{margin-top:16px;width:100%;height:46px;border:0;border-radius:23px;background:var(--ink);color:var(--bg);font:700 16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .sum b{display:block;font-size:24px}.sum small{color:var(--mut)}
 #follow{right:104px}
 .set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0}
@@ -77,7 +78,9 @@ select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var
     <div><b id="sDays">0</b><small data-i="sumDays">Dni pracy</small></div>
     <div><b id="sKm">0</b><small data-i="sumKm">Przejechane</small></div>
     <div><b id="sH">0 h 00 min</b><small data-i="sumH">Czas pracy</small></div>
+    <div><b id="sB">0</b><small data-i="sumB">Granice</small></div>
   </div>
+  <button id="bPdf" class="pdf" data-i="pdfBtn">Eksport PDF</button>
 </div>
 <div class="card">
   <h1><span data-i="settings">Ustawienia</span></h1>
@@ -98,6 +101,7 @@ select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var
     <div class="row"><b id="t0">--:--</b><span id="from">Start: naciśnij „Start dnia"</span></div>
     <div class="row"><b id="t1">--:--</b><span id="to">Koniec: jeszcze nie zakończono</span></div>
   </div>
+  <div id="borders" class="hint" hidden></div>
 </div>
 
 <div class="card" id="mapCard">
@@ -109,7 +113,8 @@ select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var
 <div class="card" id="notesCard">
   <textarea id="note" placeholder="Notatka do tego dnia"></textarea>
   <div class="tools">
-    <label class="cam"><span data-i="photo">📷 Zdjęcie</span><input type="file" id="photo" accept="image/*" capture="environment" multiple></label>
+    <label class="cam"><span data-i="photo">📷 Aparat</span><input type="file" id="photo" accept="image/*" capture="environment"></label>
+    <label class="cam"><span data-i="gallery">🖼 Galeria</span><input type="file" id="photo2" accept="image/*" multiple></label>
   </div>
   <div class="thumbs" id="thumbs"></div>
   <p class="hint" id="noteHint"></p>
@@ -133,11 +138,11 @@ const K = 'track27_days', A = 'track27_active';
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
 const T = {
-  pl: {startDay:"Start dnia",endDay:"Koniec dnia",expand:"Powiększ",close:"Zamknij",follow:"Za mną",notePh:"Notatka do tego dnia",photo:"📷 Zdjęcie",noteHint:"Rozpocznij dzień, żeby dodać notatkę i zdjęcia.",prev:"Poprzednie dni",emptyList:"Tu pojawią się zakończone dni.",stateIdle:"Dzień nie rozpoczęty",stateOn:"Dzień trwa · {n} pkt GPS",lookingGps:"Szukam GPS…",noGpsOn:"Nie mam GPS. Włącz lokalizację.",noGps:"Brak GPS: ",idleFrom:"Start: naciśnij „Start dnia”",idleTo:"Koniec: jeszcze nie zakończono",inTrack:"W trasie",confirmEnd:"Zakończyć dzień?",confirmDel:"Usunąć ten dzień?",delAria:"Usuń dzień",routing:"Wyznaczam trasę po drogach…",routingN:"Trasa po drogach: ",noSpace:"Brak miejsca w pamięci przeglądarki.",settings:"Ustawienia",lang:"Język",units:"Jednostki",summary:"Podsumowanie miesiąca",sumDays:"Dni pracy",sumKm:"Przejechane",sumH:"Czas pracy",entries:"Wpisy tego dnia",noDay:"Brak wpisów tego dnia."},
-  en: {startDay:"Start day",endDay:"End day",expand:"Enlarge",close:"Close",follow:"Follow me",notePh:"Note for this day",photo:"📷 Photo",noteHint:"Start the day to add a note and photos.",prev:"Previous days",emptyList:"Finished days will appear here.",stateIdle:"Day not started",stateOn:"Day in progress · {n} GPS points",lookingGps:"Finding GPS…",noGpsOn:"No GPS. Turn on location.",noGps:"No GPS: ",idleFrom:"Start: press “Start day”",idleTo:"End: not finished yet",inTrack:"On the road",confirmEnd:"End the day?",confirmDel:"Delete this day?",delAria:"Delete day",routing:"Matching route to roads…",routingN:"Route on roads: ",noSpace:"Not enough browser storage.",settings:"Settings",lang:"Language",units:"Units",summary:"Month summary",sumDays:"Work days",sumKm:"Driven",sumH:"Work time",entries:"Entries this day",noDay:"No entries this day."},
-  de: {startDay:"Tag starten",endDay:"Tag beenden",expand:"Vergrößern",close:"Schließen",follow:"Folgen",notePh:"Notiz zu diesem Tag",photo:"📷 Foto",noteHint:"Starte den Tag, um Notiz und Fotos hinzuzufügen.",prev:"Frühere Tage",emptyList:"Beendete Tage erscheinen hier.",stateIdle:"Tag nicht gestartet",stateOn:"Tag läuft · {n} GPS-Punkte",lookingGps:"Suche GPS…",noGpsOn:"Kein GPS. Standort einschalten.",noGps:"Kein GPS: ",idleFrom:"Start: „Tag starten“ drücken",idleTo:"Ende: noch nicht beendet",inTrack:"Unterwegs",confirmEnd:"Tag beenden?",confirmDel:"Diesen Tag löschen?",delAria:"Tag löschen",routing:"Route wird an Straßen angepasst…",routingN:"Route auf Straßen: ",noSpace:"Nicht genug Speicher im Browser.",settings:"Einstellungen",lang:"Sprache",units:"Einheiten",summary:"Monatsübersicht",sumDays:"Arbeitstage",sumKm:"Gefahren",sumH:"Arbeitszeit",entries:"Einträge dieses Tages",noDay:"Keine Einträge an diesem Tag."},
-  fr: {startDay:"Début de journée",endDay:"Fin de journée",expand:"Agrandir",close:"Fermer",follow:"Me suivre",notePh:"Note pour cette journée",photo:"📷 Photo",noteHint:"Démarrez la journée pour ajouter une note et des photos.",prev:"Journées précédentes",emptyList:"Les journées terminées apparaîtront ici.",stateIdle:"Journée non commencée",stateOn:"Journée en cours · {n} points GPS",lookingGps:"Recherche du GPS…",noGpsOn:"Pas de GPS. Activez la localisation.",noGps:"Pas de GPS : ",idleFrom:"Début : appuyez sur « Début de journée »",idleTo:"Fin : pas encore terminée",inTrack:"En route",confirmEnd:"Terminer la journée ?",confirmDel:"Supprimer cette journée ?",delAria:"Supprimer la journée",routing:"Calcul du trajet sur les routes…",routingN:"Trajet sur routes : ",noSpace:"Espace de stockage du navigateur insuffisant.",settings:"Réglages",lang:"Langue",units:"Unités",summary:"Bilan du mois",sumDays:"Jours travaillés",sumKm:"Parcourus",sumH:"Temps de travail",entries:"Entrées du jour",noDay:"Aucune entrée ce jour."},
-  es: {startDay:"Iniciar día",endDay:"Terminar día",expand:"Ampliar",close:"Cerrar",follow:"Seguirme",notePh:"Nota de este día",photo:"📷 Foto",noteHint:"Inicia el día para añadir una nota y fotos.",prev:"Días anteriores",emptyList:"Aquí aparecerán los días terminados.",stateIdle:"Día no iniciado",stateOn:"Día en curso · {n} puntos GPS",lookingGps:"Buscando GPS…",noGpsOn:"Sin GPS. Activa la ubicación.",noGps:"Sin GPS: ",idleFrom:"Inicio: pulsa «Iniciar día»",idleTo:"Fin: aún no terminado",inTrack:"En ruta",confirmEnd:"¿Terminar el día?",confirmDel:"¿Eliminar este día?",delAria:"Eliminar día",routing:"Ajustando la ruta a las carreteras…",routingN:"Ruta por carreteras: ",noSpace:"No hay espacio en el navegador.",settings:"Ajustes",lang:"Idioma",units:"Unidades",summary:"Resumen del mes",sumDays:"Días trabajados",sumKm:"Recorridos",sumH:"Tiempo de trabajo",entries:"Registros del día",noDay:"Sin registros este día."}
+  pl: {startDay:"Start dnia",endDay:"Koniec dnia",expand:"Powiększ",close:"Zamknij",follow:"Za mną",notePh:"Notatka do tego dnia",photo:"📷 Aparat",gallery:"🖼 Galeria",noteHint:"Rozpocznij dzień, żeby dodać notatkę i zdjęcia.",prev:"Poprzednie dni",emptyList:"Tu pojawią się zakończone dni.",stateIdle:"Dzień nie rozpoczęty",stateOn:"Dzień trwa · {n} pkt GPS",lookingGps:"Szukam GPS…",noGpsOn:"Nie mam GPS. Włącz lokalizację.",noGps:"Brak GPS: ",idleFrom:"Start: naciśnij „Start dnia”",idleTo:"Koniec: jeszcze nie zakończono",inTrack:"W trasie",confirmEnd:"Zakończyć dzień?",confirmDel:"Usunąć ten dzień?",delAria:"Usuń dzień",routing:"Wyznaczam trasę po drogach…",routingN:"Trasa po drogach: ",noSpace:"Brak miejsca w pamięci przeglądarki.",settings:"Ustawienia",lang:"Język",units:"Jednostki",summary:"Podsumowanie miesiąca",sumDays:"Dni pracy",sumKm:"Przejechane",sumH:"Czas pracy",entries:"Wpisy tego dnia",noDay:"Brak wpisów tego dnia.",sumB:"Granice",pdfBtn:"Eksport PDF"},
+  en: {startDay:"Start day",endDay:"End day",expand:"Enlarge",close:"Close",follow:"Follow me",notePh:"Note for this day",photo:"📷 Camera",gallery:"🖼 Gallery",noteHint:"Start the day to add a note and photos.",prev:"Previous days",emptyList:"Finished days will appear here.",stateIdle:"Day not started",stateOn:"Day in progress · {n} GPS points",lookingGps:"Finding GPS…",noGpsOn:"No GPS. Turn on location.",noGps:"No GPS: ",idleFrom:"Start: press “Start day”",idleTo:"End: not finished yet",inTrack:"On the road",confirmEnd:"End the day?",confirmDel:"Delete this day?",delAria:"Delete day",routing:"Matching route to roads…",routingN:"Route on roads: ",noSpace:"Not enough browser storage.",settings:"Settings",lang:"Language",units:"Units",summary:"Month summary",sumDays:"Work days",sumKm:"Driven",sumH:"Work time",entries:"Entries this day",noDay:"No entries this day.",sumB:"Borders",pdfBtn:"Export PDF"},
+  de: {startDay:"Tag starten",endDay:"Tag beenden",expand:"Vergrößern",close:"Schließen",follow:"Folgen",notePh:"Notiz zu diesem Tag",photo:"📷 Kamera",gallery:"🖼 Galerie",noteHint:"Starte den Tag, um Notiz und Fotos hinzuzufügen.",prev:"Frühere Tage",emptyList:"Beendete Tage erscheinen hier.",stateIdle:"Tag nicht gestartet",stateOn:"Tag läuft · {n} GPS-Punkte",lookingGps:"Suche GPS…",noGpsOn:"Kein GPS. Standort einschalten.",noGps:"Kein GPS: ",idleFrom:"Start: „Tag starten“ drücken",idleTo:"Ende: noch nicht beendet",inTrack:"Unterwegs",confirmEnd:"Tag beenden?",confirmDel:"Diesen Tag löschen?",delAria:"Tag löschen",routing:"Route wird an Straßen angepasst…",routingN:"Route auf Straßen: ",noSpace:"Nicht genug Speicher im Browser.",settings:"Einstellungen",lang:"Sprache",units:"Einheiten",summary:"Monatsübersicht",sumDays:"Arbeitstage",sumKm:"Gefahren",sumH:"Arbeitszeit",entries:"Einträge dieses Tages",noDay:"Keine Einträge an diesem Tag.",sumB:"Grenzen",pdfBtn:"PDF exportieren"},
+  fr: {startDay:"Début de journée",endDay:"Fin de journée",expand:"Agrandir",close:"Fermer",follow:"Me suivre",notePh:"Note pour cette journée",photo:"📷 Appareil",gallery:"🖼 Galerie",noteHint:"Démarrez la journée pour ajouter une note et des photos.",prev:"Journées précédentes",emptyList:"Les journées terminées apparaîtront ici.",stateIdle:"Journée non commencée",stateOn:"Journée en cours · {n} points GPS",lookingGps:"Recherche du GPS…",noGpsOn:"Pas de GPS. Activez la localisation.",noGps:"Pas de GPS : ",idleFrom:"Début : appuyez sur « Début de journée »",idleTo:"Fin : pas encore terminée",inTrack:"En route",confirmEnd:"Terminer la journée ?",confirmDel:"Supprimer cette journée ?",delAria:"Supprimer la journée",routing:"Calcul du trajet sur les routes…",routingN:"Trajet sur routes : ",noSpace:"Espace de stockage du navigateur insuffisant.",settings:"Réglages",lang:"Langue",units:"Unités",summary:"Bilan du mois",sumDays:"Jours travaillés",sumKm:"Parcourus",sumH:"Temps de travail",entries:"Entrées du jour",noDay:"Aucune entrée ce jour.",sumB:"Frontières",pdfBtn:"Exporter en PDF"},
+  es: {startDay:"Iniciar día",endDay:"Terminar día",expand:"Ampliar",close:"Cerrar",follow:"Seguirme",notePh:"Nota de este día",photo:"📷 Cámara",gallery:"🖼 Galería",noteHint:"Inicia el día para añadir una nota y fotos.",prev:"Días anteriores",emptyList:"Aquí aparecerán los días terminados.",stateIdle:"Día no iniciado",stateOn:"Día en curso · {n} puntos GPS",lookingGps:"Buscando GPS…",noGpsOn:"Sin GPS. Activa la ubicación.",noGps:"Sin GPS: ",idleFrom:"Inicio: pulsa «Iniciar día»",idleTo:"Fin: aún no terminado",inTrack:"En ruta",confirmEnd:"¿Terminar el día?",confirmDel:"¿Eliminar este día?",delAria:"Eliminar día",routing:"Ajustando la ruta a las carreteras…",routingN:"Ruta por carreteras: ",noSpace:"No hay espacio en el navegador.",settings:"Ajustes",lang:"Idioma",units:"Unidades",summary:"Resumen del mes",sumDays:"Días trabajados",sumKm:"Recorridos",sumH:"Tiempo de trabajo",entries:"Registros del día",noDay:"Sin registros este día.",sumB:"Fronteras",pdfBtn:"Exportar PDF"}
 };
 const LOC = { pl: 'pl-PL', de: 'de-DE', fr: 'fr-FR', es: 'es-ES' };
 let cfg = {};
@@ -296,6 +301,8 @@ function onPos(p) {
     if (d < 15) return;                          // postój / szum
     if (dt > 0 && d / dt > 70) return;           // skok GPS (> 250 km/h)
     st.km += d / 1000; last = pt; st.pts.push(pt); st.lastT = p.timestamp;
+    st.since = (st.since || 0) + d;
+    if (st.since >= 2000) checkBorder(pt);   // co ok. 2 km sprawdź kraj
   }
   persist(); draw(true);
 }
@@ -322,7 +329,8 @@ async function startDay() {
   let p;
   try { p = await here(); } catch (e) { setStatus(t('noGpsOn')); return; }
   st = { t0: Date.now(), tz: tz(), from: ll(p), to: '', km: 0, pts: [p], notes: '', photos: [] };
-  setStatus(''); following = true; persist(true); track(); updBtn(); openDay(dkey(st.t0, st.tz));
+  setStatus(''); countryAt(p[0], p[1]).then(c => { if (st && c && !st.cc) { st.cc = c; persist(true); } });
+  following = true; persist(true); track(); updBtn(); openDay(dkey(st.t0, st.tz));
   place(p[0], p[1]).then(n => { if (st && n) { st.from = n; persist(true); draw(); } });
 };
 
@@ -343,15 +351,23 @@ async function endDay() {
   const km = (gaps && sn.ok) ? sn.km : st.km;
   const d = days();
   d.unshift({ id: Date.now(), t0: st.t0, t1: Date.now(), from: st.from, to: n || ll(end),
-    tz0: st.tz, tz1: tz(), km: +km.toFixed(1), kmGps: +st.km.toFixed(1), gaps, track: enc(sn.pts), notes: st.notes, photos: st.photos });
+    tz0: st.tz, tz1: tz(), km: +km.toFixed(1), kmGps: +st.km.toFixed(1), gaps, track: enc(sn.pts), borders: st.borders || [], notes: st.notes, photos: st.photos });
   saveDays(d);
   localStorage.removeItem(A);
   st = null; watchId = null; last = null;
   setStatus(''); draw(); if (view === 'cal') renderCal();
 };
 
-// ---------- notatki i zdjęcia ----------
-$('note').oninput = () => { if (st) { st.notes = $('note').value; persist(true); } };
+// ---------- notatki i zdjęcia (osobno dla każdej daty) ----------
+const NK = 'track27_notes';
+const notesAll = () => { try { return JSON.parse(localStorage.getItem(NK) || '{}'); } catch (e) { return {}; } };
+function setDayNote(v) {
+  const o = notesAll();
+  if (v.notes || v.photos.length) o[curKey] = v; else delete o[curKey];
+  try { localStorage.setItem(NK, JSON.stringify(o)); } catch (e) { alert(t('noSpace')); }
+}
+const dayNote = () => notesAll()[curKey] || { notes: '', photos: [] };
+$('note').oninput = () => { if (!curKey) return; const v = dayNote(); v.notes = $('note').value; setDayNote(v); };
 function shrink(file) {
   return new Promise(res => {
     const img = new Image(), u = URL.createObjectURL(file);
@@ -367,10 +383,12 @@ function shrink(file) {
     img.src = u;
   });
 }
-$('photo').onchange = async e => {
-  if (!st) return;
-  for (const f of e.target.files) { const d = await shrink(f); if (d) st.photos.push(d); }
-  e.target.value = ''; persist(true); draw();
+$('photo').onchange = $('photo2').onchange = async e => {
+  const key = curKey; if (!key) return;
+  const v = dayNote();
+  for (const f of e.target.files) { const d = await shrink(f); if (d) v.photos.push(d); }
+  e.target.value = ''; setDayNote(v);
+  if (view === 'day' && curKey === key) renderDay();
 };
 
 // ---------- widok: kalendarz i ekran dnia ----------
@@ -412,7 +430,7 @@ function renderCal() {
   days().forEach(d => { const k = dayKey(d); (by[k] = by[k] || []).push(d); });
   const first = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate(), tk = dkey(Date.now(), tz());
   for (let i = 0; i < first; i++) g.appendChild(document.createElement('div'));
-  let sKm = 0, sMs = 0, sD = 0;
+  let sKm = 0, sMs = 0, sD = 0, sB = 0;
   for (let dd = 1; dd <= n; dd++) {
     const k = y + '-' + pdig(m + 1) + '-' + pdig(dd), es = by[k] || [];
     const live = st && dkey(st.t0, st.tz) === k, km = es.reduce((a, d) => a + d.km, 0) + (live ? st.km : 0);
@@ -422,9 +440,9 @@ function renderCal() {
     b.firstChild.textContent = dd;
     b.lastChild.textContent = (es.length || live) ? Math.round(conv(km)) : '';
     b.onclick = () => openDay(k); g.appendChild(b);
-    if (es.length) { sD++; sKm += km; es.forEach(d => { sMs += d.t1 - d.t0; }); }
+    if (es.length) { sD++; sKm += km; es.forEach(d => { sMs += d.t1 - d.t0; sB += (d.borders || []).length; }); }
   }
-  $('sDays').textContent = sD; $('sKm').textContent = fk(sKm) + ' ' + ul(); $('sH').textContent = hmsum(sMs);
+  $('sDays').textContent = sD; $('sKm').textContent = fk(sKm) + ' ' + ul(); $('sH').textContent = hmsum(sMs); $('sB').textContent = sB;
 }
 
 function renderDay() {
@@ -433,12 +451,10 @@ function renderDay() {
   $('state').textContent = dm(new Date(curKey + 'T12:00:00'));
   $('km').textContent = fk(es.reduce((a, d) => a + d.km, 0) + (live ? st.km : 0));
   $('unit').textContent = ul();
-  $('notesCard').hidden = !live; $('entries').hidden = !es.length;
+  $('notesCard').hidden = false; $('entries').hidden = !es.length;
   if (live) {
     $('t0').textContent = hm(st.t0, st.tz); $('from').textContent = st.from;
     $('t1').textContent = '--:--'; $('to').textContent = t('inTrack');
-    if (document.activeElement !== $('note')) $('note').value = st.notes;
-    thumbs(st.photos);
   } else if (es.length) {
     const a = es[0], z = es[es.length - 1];
     $('t0').textContent = hm(a.t0, a.tz0); $('from').textContent = a.from;
@@ -446,6 +462,12 @@ function renderDay() {
   } else {
     $('t0').textContent = '--:--'; $('t1').textContent = '--:--'; $('from').textContent = t('noDay'); $('to').textContent = '';
   }
+  const dn = dayNote();
+  if (document.activeElement !== $('note')) $('note').value = dn.notes;
+  thumbs(dn.photos);
+  const bs = [].concat(...es.map(d => d.borders || []), live ? (st.borders || []) : []);
+  $('borders').hidden = !bs.length;
+  $('borders').textContent = bs.map(b => '⇄ ' + b.from + ' → ' + b.to + ' · ' + hm(b.t, b.tz)).join('   ');
   const tr = es.map(d => Array.isArray(d.track) ? d.track : dec(d.track));
   if (live) tr.push(st.pts);
   showTrack(tr, !live);
@@ -468,6 +490,128 @@ function renderDay() {
   });
 }
 
+// ---------- granice ----------
+async function countryAt(lat, lon) {
+  try {
+    const j = await (await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=3&addressdetails=1&lat=' + lat + '&lon=' + lon)).json();
+    return ((j.address || {}).country_code || '').toUpperCase();
+  } catch (e) { return ''; }
+}
+let chkBusy = false;
+async function checkBorder(pt) {
+  if (chkBusy || !st) return;
+  chkBusy = true;
+  const cc = await countryAt(pt[0], pt[1]);
+  chkBusy = false;
+  if (!st) return;
+  if (!cc) { st.since = 1000; return; }       // brak odpowiedzi: spróbuj za ok. 1 km
+  if (st.cc && cc !== st.cc) (st.borders = st.borders || []).push({ t: Date.now(), tz: tz(), from: st.cc, to: cc });
+  st.cc = cc; st.since = 0; persist(true);
+  if (view === 'day') renderDay();
+}
+
+// ---------- PDF (bez bibliotek) ----------
+function pdfFrom(cvs) {
+  const enc = x => new TextEncoder().encode(x), parts = [], offs = []; let len = 0;
+  const push = u => { parts.push(u); len += u.length; };
+  const obj = (n, body) => {
+    offs[n] = len; push(enc(n + ' 0 obj\n'));
+    (Array.isArray(body) ? body : [body]).forEach(b => push(typeof b === 'string' ? enc(b) : b));
+    push(enc('\nendobj\n'));
+  };
+  const N = cvs.length;
+  push(enc('%PDF-1.4\n'));
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [' + cvs.map((_, i) => (3 + i * 3) + ' 0 R').join(' ') + '] /Count ' + N + ' >>');
+  cvs.forEach((c, i) => {
+    const pg = 3 + i * 3, jpg = Uint8Array.from(atob(c.toDataURL('image/jpeg', 0.85).split(',')[1]), ch => ch.charCodeAt(0));
+    const cs = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+    obj(pg, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ' + (pg + 1) + ' 0 R >> >> /Contents ' + (pg + 2) + ' 0 R >>');
+    obj(pg + 1, ['<< /Type /XObject /Subtype /Image /Width ' + c.width + ' /Height ' + c.height +
+      ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpg.length + ' >>\nstream\n', jpg, '\nendstream']);
+    obj(pg + 2, '<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream');
+  });
+  const total = 3 + N * 3, xr = len;
+  let xt = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
+  for (let n = 1; n < total; n++) xt += String(offs[n]).padStart(10, '0') + ' 00000 n \n';
+  push(enc(xt + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF'));
+  return new Blob(parts, { type: 'application/pdf' });
+}
+const loadImg = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+
+async function exportPdf() {
+  const y0 = cur.getFullYear(), m0 = cur.getMonth(), pre = y0 + '-' + pdig(m0 + 1) + '-';
+  const es = days().filter(d => dayKey(d).startsWith(pre)).sort((a, b) => a.t0 - b.t0);
+  if (!es.length) { alert(t('noDay')); return; }
+  setStatus('PDF…');
+  const imgs = await Promise.all(es.map(e => Promise.all((e.photos || []).map(loadImg))));
+  const W = 1190, H = 1684, M = 70, pages = [], F = '-apple-system, Helvetica, Arial, sans-serif';
+  let g, y;
+  const newPage = () => {
+    const c = document.createElement('canvas'); c.width = W; c.height = H; g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#111'; y = M; pages.push(c);
+  };
+  const font = (px, w) => { g.font = (w || 400) + ' ' + px + 'px ' + F; };
+  const need = h => { if (y + h > H - M) newPage(); };
+  const wrap = (txt, mw) => {
+    const out = []; let line = '';
+    String(txt).split(/\s+/).forEach(w => {
+      const nx = line ? line + ' ' + w : w;
+      if (g.measureText(nx).width > mw && line) { out.push(line); line = w; } else line = nx;
+    });
+    if (line) out.push(line); return out;
+  };
+  const nAll = notesAll(), dimgs = {}, done = new Set();
+  await Promise.all(Object.keys(nAll).map(async k => { dimgs[k] = await Promise.all((nAll[k].photos || []).map(loadImg)); }));
+  const rowPhotos = list => {
+    const ph = 260; let x = M, open = false;
+    list.filter(Boolean).forEach(im => {
+      const w = im.width * ph / im.height;
+      if (!open || x + w > W - M) { if (open) y += ph + 14; need(ph + 14); x = M; open = true; }
+      g.drawImage(im, x, y, w, ph); x += w + 14;
+    });
+    if (open) y += ph + 14;
+  };
+  newPage();
+  font(46, 700); g.fillText('Track 27 · ' + fmt(new Date(y0, m0, 15), { month: 'long', year: 'numeric' }), M, y + 40); y += 84;
+  const sum = [[t('sumDays'), new Set(es.map(dayKey)).size], [t('sumKm'), fk(es.reduce((a, d) => a + d.km, 0)) + ' ' + ul()],
+    [t('sumH'), hmsum(es.reduce((a, d) => a + d.t1 - d.t0, 0))], [t('sumB'), es.reduce((a, d) => a + (d.borders || []).length, 0)]];
+  sum.forEach(([k, v], i) => {
+    const x = M + i * 270;
+    font(22); g.fillStyle = '#666'; g.fillText(k, x, y + 22);
+    font(34, 700); g.fillStyle = '#111'; g.fillText(String(v), x, y + 66);
+  });
+  y += 110; g.fillStyle = '#ddd'; g.fillRect(M, y, W - 2 * M, 3); y += 24;
+  for (let i = 0; i < es.length; i++) {
+    const e = es[i];
+    need(120); font(28, 700); g.fillStyle = '#111';
+    g.fillText(dm(e.t0, e.tz0) + '    ' + hm(e.t0, e.tz0) + '–' + hm(e.t1, e.tz1) + '    ' + fk(e.km) + ' ' + ul(), M, y + 34); y += 48;
+    font(24); g.fillStyle = '#333';
+    wrap(e.from + ' → ' + e.to, W - 2 * M).forEach(l => { need(34); g.fillText(l, M, y + 26); y += 34; });
+    (e.borders || []).forEach(b => {
+      need(34); g.fillStyle = '#1d5fd1'; g.fillText('⇄ ' + b.from + ' → ' + b.to + '   ' + hm(b.t, b.tz), M + 20, y + 26); y += 34;
+    });
+    if (e.notes) { font(22); g.fillStyle = '#555'; wrap(e.notes, W - 2 * M - 20).forEach(l => { need(30); g.fillText(l, M + 20, y + 24); y += 30; }); }
+    rowPhotos(imgs[i]);
+    const dk = dayKey(e);
+    if (!done.has(dk)) {
+      done.add(dk);
+      const nd = nAll[dk];
+      if (nd && nd.notes) { font(22); g.fillStyle = '#555'; wrap('✎ ' + nd.notes, W - 2 * M - 20).forEach(l => { need(30); g.fillText(l, M + 20, y + 24); y += 30; }); }
+      rowPhotos(dimgs[dk] || []);
+    }
+    y += 12; need(20); g.fillStyle = '#ddd'; g.fillRect(M, y, W - 2 * M, 2); y += 22;
+  }
+  const blob = pdfFrom(pages), name = 'track27-' + pre.slice(0, 7) + '.pdf';
+  setStatus('');
+  try {
+    const file = new File([blob], name, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 function applyLang() {
   document.documentElement.lang = cfg.lang;
@@ -486,6 +630,7 @@ $('next').onclick = () => { cur = new Date(cur.getFullYear(), cur.getMonth() + 1
 $('back').onclick = () => setView('cal');
 $('bCal').onclick = () => { if (view === 'day') setView('cal'); else { cur = new Date(); renderCal(); } };
 $('bToggle').onclick = () => (st ? endDay() : startDay());
+$('bPdf').onclick = exportPdf;
 if (st) { track(); curKey = dkey(st.t0, st.tz); }
 applyLang();
 setView(st ? 'day' : 'cal');
